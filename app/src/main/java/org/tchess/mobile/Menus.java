@@ -172,7 +172,7 @@ final class Menus {
     ManualRecord node = a.game.node();
     EditText t =
         f.field(
-            node.getCnMove() == null ? "当前局面" : node.getCnMove(),
+            node.getCnMove() == null ? "当前局面" : I18n.notation(node.getCnMove()),
             node.getRemark() == null ? "" : node.getRemark(),
             true);
     f.show(
@@ -213,7 +213,7 @@ final class Menus {
     for (int i = 0; i < names.length; i++)
       names[i] =
           (i == parent.getNext() ? "●  " : "     ")
-              + a.game.pos().notation(children.get(i).getMove());
+              + I18n.notation(a.game.pos().notation(children.get(i).getMove()));
     ui.choose(
         "后续变招",
         names,
@@ -314,9 +314,9 @@ final class Menus {
     contents.addView(add, footer);
     engineDialog =
         new AlertDialog.Builder(a)
-            .setTitle("引擎管理")
+            .setTitle(I18n.tr("引擎管理"))
             .setView(contents)
-            .setNegativeButton("关闭", null)
+            .setNegativeButton(I18n.tr("关闭"), null)
             .create();
     engineDialog.setOnDismissListener(
         d -> {
@@ -333,7 +333,7 @@ final class Menus {
     List<String> ids = p.engines();
     if (ids.isEmpty()) engineRows.addView(ui.label("当前还没有引擎", 15, Ui.MUTED), -1, ui.d(52));
     for (String id : ids) {
-      String name = p.engine(id).name;
+      String name = I18n.tr(p.engine(id).name);
       boolean active = id.equals(p.text("engineId", "builtin"));
       LinearLayout row = ui.row();
       engineRows.addView(row, -1, ui.d(58));
@@ -349,12 +349,13 @@ final class Menus {
                 refreshEngineList();
               });
       select.setSelected(active);
-      select.setContentDescription(name + (active ? "，当前引擎" : "，点按启用"));
+      select.setContentDescription(
+          name + I18n.tr(active ? "，当前引擎" : "，点按启用"));
       row.addView(select, new LinearLayout.LayoutParams(0, ui.d(48), 1));
       TextView config = ui.button("配置", false, () -> configureEngine(id));
       TextView remove = ui.button("删除", false, () -> removeEngine(id));
-      config.setContentDescription("配置" + name);
-      remove.setContentDescription("删除" + name);
+      config.setContentDescription(I18n.tr("配置") + " " + name);
+      remove.setContentDescription(I18n.tr("删除") + " " + name);
       remove.setTextColor(Ui.ACCENT);
       for (TextView control : new TextView[] {config, remove}) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.d(52), ui.d(48));
@@ -419,14 +420,14 @@ final class Menus {
           p.set("protocol:" + id, protocol.getSelectedItemPosition() == 0 ? "uci" : "ucci");
           p.set("engineId", id);
           refreshEngineList();
-          a.probe(() -> a.notice("已连接 " + label));
+          a.probe(() -> a.notice(I18n.f("已连接 %s", label)));
         });
   }
 
   private void removeEngine(String id) {
     ui.confirm(
         "删除引擎",
-        "确定从列表中删除「" + p.engine(id).name + "」及其配置？",
+        I18n.f("确定从列表中删除「%s」及其配置？", I18n.tr(p.engine(id).name)),
         () -> {
           if (id.equals("builtin")) p.set("builtinRemoved", true);
           else {
@@ -454,14 +455,14 @@ final class Menus {
   private void configureEngine(String id) {
     Engine.Config config = p.engine(id);
     String prefix = "engine:" + id + ":";
-    Ui.Form f = ui.new Form("配置 · " + config.name);
+    Ui.Form f = ui.new Form(I18n.f("配置 · %s", I18n.tr(config.name)));
     if (id.equals("builtin")) {
       f.content.addView(
           ui.label("从皮卡鱼官方 2026-09-06 发布包解压 pikafish.nnue，再选择该文件。个人非商业使用适用官方权重许可。", 14, Ui.MUTED));
       f.content.addView(ui.button("前往皮卡鱼官方下载页", false, () -> link(PIKAFISH_RELEASE)));
     }
     int weightRow = f.content.getChildCount();
-    EditText name = f.field("显示名称", config.name, false);
+    EditText name = f.field("显示名称", I18n.tr(config.name), false);
     Spinner protocol =
         f.select("通信协议", new String[] {"UCI", "UCCI"}, config.protocol.equals("uci") ? 0 : 1);
     protocol.setEnabled(!id.equals("builtin"));
@@ -531,7 +532,7 @@ final class Menus {
 
           public void error(String error) {
             probe.close();
-            if (!a.closed) a.notice(error);
+            if (!a.closed) a.notice(I18n.errorText(error));
           }
         });
   }
@@ -622,17 +623,29 @@ final class Menus {
   private void appearance() {
     list(
         "外观与布局",
-        new String[] {"棋盘", "棋子", "箭头配色与棋子阴影"},
+        new String[] {"棋盘", "棋子", "箭头配色与棋子阴影", "语言"},
         () -> themeGallery(true),
         () -> themeGallery(false),
-        this::colors);
+        this::colors,
+        this::language);
+  }
+
+  private void language() {
+    ui.choose(
+        "语言",
+        new String[] {"Tiếng Việt", "中文"},
+        i -> {
+          boolean zh = i == 1;
+          p.set("langChinese", zh);
+          I18n.language(zh);
+          a.recreate();
+        });
   }
 
   private void themeGallery(boolean boards) {
     String category = boards ? "棋盘" : "棋子";
     String current = ThemeArt.selected(p, boards);
-    List<String> names = ThemeArt.choices(a, boards);
-    GridView grid = new GridView(a);
+    List<String> names = ThemeArt.choices(a, boards);    GridView grid = new GridView(a);
     int columns = a.getResources().getConfiguration().screenWidthDp >= 600 ? 3 : 2;
     int height = boards ? 134 : 94;
     grid.setNumColumns(columns);
@@ -673,6 +686,10 @@ final class Menus {
             } else card = (LinearLayout) recycled;
             String name = getItem(i);
             boolean selected = current.equals(name);
+            String display =
+                name.startsWith("自定义-")
+                    ? I18n.tr("自定义-") + name.substring("自定义-".length())
+                    : I18n.tr(name);
             android.graphics.Bitmap preview = previews.get(name);
             if (preview == null) {
               preview = samples.preview(name, boards);
@@ -680,13 +697,14 @@ final class Menus {
             }
             ((ImageView) card.getChildAt(0)).setImageBitmap(preview);
             TextView label = (TextView) card.getChildAt(1);
-            label.setText(selected ? "✓  " + name : name);
+            label.setText(selected ? "✓  " + display : display);
             label.setTextColor(selected ? Ui.GREEN : Ui.INK);
             android.graphics.drawable.GradientDrawable bg =
                 ui.shape(selected ? Ui.ACTIVE : Ui.PAPER, 9);
             bg.setStroke(ui.d(selected ? 2 : 1), selected ? Ui.GREEN : Ui.LINE);
             card.setBackground(bg);
-            card.setContentDescription(category + " · " + name + (selected ? "，已选" : ""));
+            card.setContentDescription(
+                I18n.tr(category) + " · " + display + I18n.tr(selected ? "，已选" : ""));
             return card;
           }
         });
@@ -701,9 +719,9 @@ final class Menus {
                 Math.max(100, (int) (a.getResources().getConfiguration().screenHeightDp * .67)))));
     AlertDialog dialog =
         new AlertDialog.Builder(a)
-            .setTitle(category)
+            .setTitle(I18n.tr(category))
             .setView(body)
-            .setNegativeButton("返回", null)
+            .setNegativeButton(I18n.tr("返回"), null)
             .create();
     grid.setOnItemClickListener(
         (parent, view, i, id) -> {
@@ -719,8 +737,11 @@ final class Menus {
     CheckBox hints = f.check("显示棋步提示箭头", p.flag("hints", true));
     LinearLayout widthControls = ui.col();
     f.content.addView(widthControls);
-    EditText depth = f.number("每方提示几招（1–" + Preferences.MAX_HINT_MOVES_PER_SIDE + "）", p.hintMovesPerSide());
-    depth.setContentDescription("每方提示几招");
+    EditText depth =
+        f.number(
+            I18n.f("每方提示几招（1–%d）", Preferences.MAX_HINT_MOVES_PER_SIDE),
+            p.hintMovesPerSide());
+    depth.setContentDescription(I18n.tr("每方提示几招"));
     f.caption("红黑各自从 1 编号。设为 3 时，每条线路红方最多显示 3 招，黑方也最多显示 3 招。");
     CheckBox nums = f.check("显示箭头序号", p.flag("arrowNumbers", true));
     CheckBox shadow = f.check("显示棋子阴影", p.flag("shadow", true));
@@ -729,14 +750,15 @@ final class Menus {
         defaults = {"#367869", "#78577e", "#a14d32"};
     EditText[] colors = new EditText[3], inks = new EditText[3], opacity = new EditText[3];
     for (int i = 0; i < 3; i++) {
+      String name = I18n.tr(labels[i]);
       colors[i] =
-          f.field(labels[i] + " · 颜色 #RRGGBB", p.text("color" + keys[i], defaults[i]), false);
-      inks[i] = f.field(labels[i] + " · 序号颜色", p.text("ink" + keys[i], "#FFFFFF"), false);
-      opacity[i] = f.number(labels[i] + " · 不透明度 %", p.number("opacity" + keys[i], 72));
+          f.field(name + I18n.tr(" · 颜色 #RRGGBB"), p.text("color" + keys[i], defaults[i]), false);
+      inks[i] = f.field(name + I18n.tr(" · 序号颜色"), p.text("ink" + keys[i], "#FFFFFF"), false);
+      opacity[i] = f.number(name + I18n.tr(" · 不透明度 %"), p.number("opacity" + keys[i], 72));
       int row = i;
       f.content.addView(
           ui.button(
-              "恢复默认" + labels[row],
+              I18n.f("恢复默认%s", name),
               false,
               () -> {
                 colors[row].setText(defaults[row]);
@@ -793,15 +815,15 @@ final class Menus {
     width.setMin(Preferences.MIN_ARROW_WIDTH_PERCENT);
     width.setMax(Preferences.MAX_ARROW_WIDTH_PERCENT);
     width.setProgress(p.arrowWidthPercent());
-    width.setContentDescription("箭头粗细");
-    TextView label = ui.label("箭头粗细  " + width.getProgress() + "%", 16, Ui.INK);
+    width.setContentDescription(I18n.tr("箭头粗细"));
+    TextView label = ui.label(I18n.f("箭头粗细  %d%%", width.getProgress()), 16, Ui.INK);
     class Sample extends View implements TextWatcher {
       private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
       private int fill = 0xff367869, ink = Color.WHITE, alpha = 72;
 
       Sample() {
         super(a);
-        setContentDescription("当前行棋方箭头预览");
+        setContentDescription(I18n.tr("当前行棋方箭头预览"));
       }
 
       private int editedColor(EditText field, int previous) {
@@ -846,7 +868,7 @@ final class Menus {
     controls.addView(width);
     width.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
       public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-        label.setText("箭头粗细  " + progress + "%");
+        label.setText(I18n.f("箭头粗细  %d%%", progress));
         sample.invalidate();
       }
 
@@ -858,11 +880,11 @@ final class Menus {
 
   void weightsHelp() {
     new AlertDialog.Builder(a)
-        .setTitle("导入皮卡鱼棋力权重")
-        .setMessage("引擎已安装。从皮卡鱼官方 2026-09-06 发布包中解压 pikafish.nnue，然后选择该文件。导入一次后，即可离线对弈和分析。")
-        .setPositiveButton("选择权重文件", (dialog, which) -> a.files.pickWeight("builtin", null))
-        .setNeutralButton("官方下载", (dialog, which) -> link(PIKAFISH_RELEASE))
-        .setNegativeButton("稍后", null)
+        .setTitle(I18n.tr("导入皮卡鱼棋力权重"))
+        .setMessage(I18n.tr("引擎已安装。从皮卡鱼官方 2026-09-06 发布包中解压 pikafish.nnue，然后选择该文件。导入一次后，即可离线对弈和分析。"))
+        .setPositiveButton(I18n.tr("选择权重文件"), (dialog, which) -> a.files.pickWeight("builtin", null))
+        .setNeutralButton(I18n.tr("官方下载"), (dialog, which) -> link(PIKAFISH_RELEASE))
+        .setNegativeButton(I18n.tr("稍后"), null)
         .show();
   }
 

@@ -54,7 +54,7 @@ final class BoardView extends View {
     slop = ViewConfiguration.get(ctx).getScaledTouchSlop();
     this.input = input;
     art = new ThemeArt(ctx);
-    setContentDescription("象棋棋盘");
+    setContentDescription(I18n.tr("象棋棋盘"));
     setClickable(true);
     setFocusable(true);
   }

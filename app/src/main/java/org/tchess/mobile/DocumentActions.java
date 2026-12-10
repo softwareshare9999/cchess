@@ -312,7 +312,7 @@ final class DocumentActions {
       if (ok) {
         EnginePacks.register(a, a.prefs, packId);
         a.menus.refreshEngineList();
-        a.probe(() -> a.notice("已连接 " + a.prefs.engine().name));
+        a.probe(() -> a.notice(I18n.f("已连接 %s", I18n.tr(a.prefs.engine().name))));
       } else a.notice("安装未完成，原引擎配置仍可使用");
     } catch (Exception e) {
       a.error(e);
@@ -367,7 +367,7 @@ final class DocumentActions {
           a.prefs.set("options:" + id, withWeight(a.prefs.text("options:" + id, ""), file));
           if (field != null) field.setText(withWeight(field.getText().toString(), file));
           if (id.equals(a.prefs.text("engineId", "builtin"))) a.refreshSearch();
-          a.notice("已更新「" + a.prefs.engine(id).name + "」的权重文件");
+          a.notice(I18n.f("已更新「%s」的权重文件", I18n.tr(a.prefs.engine(id).name)));
         });
   }
 
@@ -620,7 +620,7 @@ final class DocumentActions {
             a.session.dirty = a.session.revision != revision;
             a.persistSoon();
           }
-          a.notice((inFolder ? "已存入默认目录：" : "已导出 ") + saved.name);
+          a.notice(I18n.f(inFolder ? "已存入默认目录：%s" : "已导出 %s", saved.name));
         });
   }
 
@@ -656,7 +656,7 @@ final class DocumentActions {
       Records.saveNamed(game, base, "txq", tmp);
     } catch (Exception e) {
       if (tmp != null) tmp.delete();
-      a.notice("自动保存失败：" + e.getMessage());
+      a.notice(I18n.f("自动保存失败：%s", I18n.errorText(e.getMessage())));
       return;
     }
     File snapshot = tmp;
@@ -698,7 +698,7 @@ final class DocumentActions {
             a.runOnUiThread(
                 () -> {
                   if (game == lastAutoGame && lastAutoRevision == revision) lastAutoGame = null;
-                  a.notice("自动保存失败：" + e.getMessage());
+                  a.notice(I18n.f("自动保存失败：%s", I18n.errorText(e.getMessage())));
                 });
           } finally {
             snapshot.delete();
@@ -752,11 +752,13 @@ final class DocumentActions {
       return;
     }
     String[] labels =
-        result.sideBySide ? new String[] {"左侧棋盘", "右侧棋盘"} : new String[] {"上方棋盘", "下方棋盘"};
+        result.sideBySide
+            ? new String[] {I18n.tr("左侧棋盘"), I18n.tr("右侧棋盘")}
+            : new String[] {I18n.tr("上方棋盘"), I18n.tr("下方棋盘")};
     new android.app.AlertDialog.Builder(a)
-        .setTitle("选择要打开的棋盘")
+        .setTitle(I18n.tr("选择要打开的棋盘"))
         .setItems(labels, (dialog, which) -> chooseReading(which == 0 ? result : result.alternative))
-        .setNegativeButton("取消", null)
+        .setNegativeButton(I18n.tr("取消"), null)
         .show();
   }
 
@@ -766,10 +768,11 @@ final class DocumentActions {
       return;
     }
     new AlertDialog.Builder(a)
-        .setTitle("棋盘旁有勘误")
-        .setItems(new String[] {"采用书中勘误", "查看原印棋盘"},
+        .setTitle(I18n.tr("棋盘旁有勘误"))
+        .setItems(
+            new String[] {I18n.tr("采用书中勘误"), I18n.tr("查看原印棋盘")},
             (dialog, which) -> editDiagram(which == 0 ? result.bookCorrection : result))
-        .setNegativeButton("取消", null)
+        .setNegativeButton(I18n.tr("取消"), null)
         .show();
   }
 
@@ -794,7 +797,7 @@ final class DocumentActions {
     bar.setBackgroundColor(Ui.PAPER);
     bar.setElevation(a.ui.d(8));
     bar.addView(
-        a.ui.label("未识别出合法局面。" + result.problem(), 14, Ui.INK),
+        a.ui.label(I18n.f("未识别出合法局面。%s", I18n.errorText(result.problem())), 14, Ui.INK),
         new LinearLayout.LayoutParams(0, -2, 1));
     bar.addView(
         a.ui.button(
@@ -861,7 +864,7 @@ final class DocumentActions {
       title = a.session.name.substring(0, a.session.name.lastIndexOf('.'));
     create(
         BOARD_PNG,
-        (title == null || title.trim().isEmpty() ? "我的棋谱" : Records.fileBase(title)) + ".png",
+        (title == null || title.trim().isEmpty() ? I18n.tr("我的棋谱") : Records.fileBase(title)) + ".png",
         "image/png");
   }
 
@@ -897,7 +900,7 @@ final class DocumentActions {
               .authority(BoardImageProvider.authority(a))
               .appendPath(f.getName())
               .build();
-      a.clip().setPrimaryClip(ClipData.newUri(a.getContentResolver(), "象棋局面", u));
+      a.clip().setPrimaryClip(ClipData.newUri(a.getContentResolver(), I18n.tr("象棋局面"), u));
       a.notice("局面图片已复制");
     } catch (Exception e) {
       a.error(e);
@@ -939,7 +942,7 @@ final class DocumentActions {
           all.add(id);
           a.prefs.saveList("books", all);
           a.refreshSearch();
-          a.notice("已添加 " + n);
+          a.notice(I18n.f("已添加 %s", n));
         });
   }
 
@@ -1055,10 +1058,10 @@ final class DocumentActions {
     content.addView(list, -1, -2);
     AlertDialog dialog =
         new AlertDialog.Builder(a)
-            .setTitle("我的棋谱")
-            .setNeutralButton("浏览文件", (d, which) -> pick(OPEN))
+            .setTitle(I18n.tr("我的棋谱"))
+            .setNeutralButton(I18n.tr("浏览文件"), (d, which) -> pick(OPEN))
             .setView(content)
-            .setNegativeButton("关闭", null)
+            .setNegativeButton(I18n.tr("关闭"), null)
             .show();
     if (a.records.auto(a.session.id)) autosave(a.parentGame == null ? a.game : a.parentGame);
     a.job(
@@ -1138,11 +1141,11 @@ final class DocumentActions {
   private void showEntries(String label, List<Entry> entries, Uri tree, String id) {
     AlertDialog.Builder dialog =
         new AlertDialog.Builder(a)
-            .setTitle(label)
-            .setNeutralButton("浏览文件", (d, which) -> pick(OPEN))
-            .setNegativeButton("返回", null);
+            .setTitle(I18n.tr(label))
+            .setNeutralButton(I18n.tr("浏览文件"), (d, which) -> pick(OPEN))
+            .setNegativeButton(I18n.tr("返回"), null);
     if (entries.isEmpty()) {
-      dialog.setMessage("这个目录没有棋谱").show();
+      dialog.setMessage(I18n.tr("这个目录没有棋谱")).show();
       return;
     }
     String[] labels =
@@ -1198,7 +1201,10 @@ final class DocumentActions {
                           }
                         };
                     if (which == 1)
-                      a.ui.confirm("删除棋谱", "确定删除 " + e.name + "？", () -> change.accept(null));
+                      a.ui.confirm(
+                          "删除棋谱",
+                          I18n.f("确定删除 %s？", e.name),
+                          () -> change.accept(null));
                     else {
                       Ui.Form f = a.ui.new Form("重命名");
                       EditText field = f.field("文件名", e.name, false);

@@ -34,6 +34,13 @@ public class MobileWorkflowTests extends InstrumentationTestCase {
   private MainActivity launch(Intent intent) {
     intent.setClass(getInstrumentation().getTargetContext(), MainActivity.class);
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    // These workflow assertions use the Chinese dictionary, which stays selectable in Appearance.
+    getInstrumentation()
+        .getTargetContext()
+        .getSharedPreferences("tchess", Context.MODE_PRIVATE)
+        .edit()
+        .putBoolean("langChinese", true)
+        .commit();
     MainActivity activity = (MainActivity) getInstrumentation().startActivitySync(intent);
     getInstrumentation().waitForIdleSync();
     return activity;
@@ -894,6 +901,23 @@ public class MobileWorkflowTests extends InstrumentationTestCase {
     click("上一步");
     assertFalse(ui(() -> a.analysis));
     assertTrue(ui(() -> a.board.hints.isEmpty()));
+  }
+
+  public void testVietnameseDefaultAndChineseDictionary() throws Exception {
+    I18n.language(false);
+    assertEquals("Kỳ phổ của tôi", I18n.tr("我的棋谱"));
+    assertEquals("Pháo 2 bình 5", I18n.notation("炮二平五"));
+    assertEquals("Mã 8 tấn 7", I18n.notation("马８进７"));
+    assertEquals("Mã trước tấn 4", I18n.notation("前马进四"));
+    assertEquals("Tốt 3 tấn 1", I18n.notation("三兵进一"));
+    assertEquals(
+        "Pháo đỏ chỉ được phép có tối đa 2 quân", I18n.errorText("红炮最多只能有2枚"));
+    assertEquals("Đỏ bị chiếu", I18n.f("%s应将", "Đỏ"));
+    I18n.language(true);
+    assertEquals("我的棋谱", I18n.tr("我的棋谱"));
+    assertEquals("炮二平五", I18n.notation("炮二平五"));
+    assertEquals("红炮最多只能有2枚", I18n.errorText("红炮最多只能有2枚"));
+    I18n.language(true);
   }
 
   public void testEditorGesturesResetAndValidation() throws Exception {

@@ -41,7 +41,7 @@ final class Books {
             order(cloud(position.fen(), off || prefs.flag("cloudFinal", false)), strategy);
         result.rows.addAll(prefs.flag("localFirst", true) ? result.rows.size() : 0, cloud);
       } catch (Exception e) {
-        result.errors.add("云库：" + e.getMessage());
+        result.errors.add(I18n.f("云库：%s", I18n.errorText(e.getMessage())));
       }
     }
     result.rows.removeIf(item -> !position.legal(item.getMove()));
@@ -103,7 +103,7 @@ final class Books {
     ArrayList<BookData> result = new ArrayList<>();
     for (String row : text.replace("\u0000", "").split("\\|")) {
       BookData item = new BookData();
-      item.setSource("云库");
+      item.setSource(I18n.tr("云库"));
       for (String field : row.trim().split(",")) {
         String[] kv = field.split(":", 2);
         if (kv.length != 2) continue;

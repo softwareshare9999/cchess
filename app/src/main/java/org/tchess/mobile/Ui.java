@@ -55,7 +55,7 @@ final class Ui {
 
   TextView label(CharSequence s, int size, int color) {
     TextView t = new TextView(a);
-    t.setText(s);
+    t.setText(I18n.text(s));
     t.setTextSize(size);
     t.setTextColor(color);
     t.setIncludeFontPadding(false);
@@ -64,7 +64,7 @@ final class Ui {
   }
 
   TextView title(String s, int size) {
-    TextView t = label(s, size, INK);
+    TextView t = label(I18n.tr(s), size, INK);
     t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
     return t;
   }
@@ -77,7 +77,7 @@ final class Ui {
   }
 
   TextView button(String name, boolean primary, Runnable action) {
-    TextView t = label(name, 14, primary ? (PAPER == 0xff19251f ? 0xff142b22 : 0xffffffff) : INK);
+    TextView t = label(I18n.tr(name), 14, primary ? (PAPER == 0xff19251f ? 0xff142b22 : 0xffffffff) : INK);
     t.setGravity(Gravity.CENTER);
     t.setMaxLines(2);
     t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -124,7 +124,7 @@ final class Ui {
   }
 
   TextView choice(String text, boolean selected, Runnable action) {
-    TextView v = label(text, 12, selected ? GREEN : MUTED);
+    TextView v = label(I18n.tr(text), 12, selected ? GREEN : MUTED);
     v.setGravity(Gravity.CENTER);
     v.setSelected(selected);
     v.setSingleLine();
@@ -167,7 +167,7 @@ final class Ui {
       TextView name = label(items[i], 16, INK);
       row.addView(name, new LinearLayout.LayoutParams(0, -1, 1));
       row.addView(label("›", 20, MUTED));
-      row.setContentDescription(items[i]);
+      row.setContentDescription(I18n.tr(items[i]));
       row.setFocusable(true);
       row.setOnClickListener(
           v -> {
@@ -187,24 +187,30 @@ final class Ui {
   }
 
   void choose(String title, String[] options, java.util.function.IntConsumer click) {
+    String[] translated = new String[options.length];
+    for (int i = 0; i < options.length; i++) translated[i] = I18n.tr(options[i]);
     new AlertDialog.Builder(a)
-        .setTitle(title)
-        .setItems(options, (d, i) -> click.accept(i))
-        .setNegativeButton("返回", null)
+        .setTitle(I18n.tr(title))
+        .setItems(translated, (d, i) -> click.accept(i))
+        .setNegativeButton(I18n.tr("返回"), null)
         .show();
   }
 
   void confirm(String title, String text, Runnable yes) {
     new AlertDialog.Builder(a)
-        .setTitle(title)
-        .setMessage(text)
-        .setNegativeButton("取消", null)
-        .setPositiveButton("确定", (d, w) -> yes.run())
+        .setTitle(I18n.tr(title))
+        .setMessage(I18n.text(text))
+        .setNegativeButton(I18n.tr("取消"), null)
+        .setPositiveButton(I18n.tr("确定"), (d, w) -> yes.run())
         .show();
   }
 
   void message(String title, String body) {
-    new AlertDialog.Builder(a).setTitle(title).setMessage(body).setPositiveButton("好", null).show();
+    new AlertDialog.Builder(a)
+        .setTitle(I18n.tr(title))
+        .setMessage(I18n.text(body))
+        .setPositiveButton(I18n.tr("好"), null)
+        .show();
   }
 
   interface Save {
@@ -223,7 +229,7 @@ final class Ui {
     }
 
     void caption(String s) {
-      TextView t = label(s, 13, MUTED);
+      TextView t = label(I18n.tr(s), 13, MUTED);
       t.setPadding(0, d(10), 0, d(3));
       content.addView(t);
     }
@@ -258,8 +264,8 @@ final class Ui {
       }
       if (n < low || n > high) {
         input.requestFocus();
-        input.setError("请输入 " + low + " 至 " + high);
-        throw new IllegalArgumentException("请检查数值范围");
+        input.setError(I18n.f("请输入 %d 至 %d", low, high));
+        throw new IllegalArgumentException(I18n.tr("请检查数值范围"));
       }
       return n;
     }
@@ -267,8 +273,10 @@ final class Ui {
     Spinner select(String label, String[] names, int selected) {
       caption(label);
       Spinner s = new Spinner(a);
+      String[] translated = new String[names.length];
+      for (int i = 0; i < names.length; i++) translated[i] = I18n.tr(names[i]);
       ArrayAdapter<String> ad =
-          new ArrayAdapter<>(a, android.R.layout.simple_spinner_dropdown_item, names);
+          new ArrayAdapter<>(a, android.R.layout.simple_spinner_dropdown_item, translated);
       s.setAdapter(ad);
       s.setSelection(Math.max(0, Math.min(selected, names.length - 1)));
       content.addView(s);
@@ -277,7 +285,7 @@ final class Ui {
 
     CheckBox check(String label, boolean on) {
       CheckBox c = new CheckBox(a);
-      c.setText(label);
+      c.setText(I18n.tr(label));
       c.setChecked(on);
       content.addView(c);
       return c;
@@ -286,10 +294,10 @@ final class Ui {
     void show(Save fn) {
       AlertDialog dialog =
           new AlertDialog.Builder(a)
-              .setTitle(title)
+              .setTitle(I18n.tr(title))
               .setView(scroll)
-              .setNegativeButton("取消", null)
-              .setPositiveButton("保存", null)
+              .setNegativeButton(I18n.tr("取消"), null)
+              .setPositiveButton(I18n.tr("保存"), null)
               .create();
       dialog.setOnShowListener(
           d ->
@@ -301,7 +309,12 @@ final class Ui {
                           fn.run();
                           dialog.dismiss();
                         } catch (Exception e) {
-                          Toast.makeText(a, e.getMessage(), Toast.LENGTH_LONG).show();
+                          Toast.makeText(
+                                  a,
+                                  I18n.errorText(
+                                      e.getMessage() == null ? e.toString() : e.getMessage()),
+                                  Toast.LENGTH_LONG)
+                              .show();
                         }
                       }));
       dialog.show();

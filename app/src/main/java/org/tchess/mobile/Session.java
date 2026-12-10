@@ -103,11 +103,11 @@ final class Session {
               }
             } catch (Exception e) {
               if (stream != null) file.failWrite(stream);
-              error.accept(e.toString());
+              error.accept(e.getMessage() == null ? e.toString() : I18n.errorText(e.getMessage()));
             }
           });
     } catch (Exception | StackOverflowError e) {
-      error.accept("保存棋谱失败：" + e.getMessage());
+      error.accept(I18n.f("保存棋谱失败：%s", I18n.errorText(e.getMessage())));
     }
   }
 }

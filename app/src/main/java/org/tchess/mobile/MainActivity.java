@@ -112,6 +112,7 @@ public final class MainActivity extends Activity {
     super.onCreate(state);
     ui = new Ui(this);
     prefs = new Preferences(this);
+    I18n.language(prefs.flag("langChinese", false));
     analysis = Boolean.TRUE.equals(getLastNonConfigurationInstance());
     tab = Math.max(0, Math.min(3, prefs.number("panelTab", 1)));
     compact = prefs.flag("compactPanel", false);
@@ -342,10 +343,10 @@ public final class MainActivity extends Activity {
             () -> {
               expanded = !expanded;
               extraTools.setVisibility(expanded ? View.VISIBLE : View.GONE);
-              expandControl.setText(expanded ? "收起" : "更多");
+              expandControl.setText(I18n.tr(expanded ? "收起" : "更多"));
               expandControl.mark(expanded);
             });
-    expandControl.setText(expanded ? "收起" : "更多");
+    expandControl.setText(I18n.tr(expanded ? "收起" : "更多"));
     expandControl.mark(expanded);
     previousControl =
         ui.tool(bottomTools, PREV, "上一步", "上一着，长按悔棋", () -> browse(Math.max(0, game.ply() - 1)));
@@ -461,7 +462,7 @@ public final class MainActivity extends Activity {
     View bar = new View(this);
     bar.setBackground(ui.shape(on ? Ui.GREEN : Color.TRANSPARENT, 2));
     slot.addView(bar, ui.d(22), ui.d(3));
-    slot.setContentDescription(title + "面板");
+    slot.setContentDescription(I18n.f("%s面板", I18n.tr(title)));
     slot.setSelected(on);
     slot.setFocusable(true);
     slot.setOnClickListener(v -> switchTab(value));
@@ -504,13 +505,13 @@ public final class MainActivity extends Activity {
   String modeText() {
     switch (mode) {
       case HUMAN_RED:
-        return "人执红";
+        return I18n.tr("人执红");
       case HUMAN_BLACK:
-        return "人执黑";
+        return I18n.tr("人执黑");
       case BOTH_ENGINE:
-        return "机机对弈";
+        return I18n.tr("机机对弈");
       default:
-        return "双方手动";
+        return I18n.tr("双方手动");
     }
   }
 
@@ -518,16 +519,18 @@ public final class MainActivity extends Activity {
     if (editing || status == null) return;
     statusRow.setVisibility(
         prefs.flag("status", true) && !(analysis && tab == 1) ? View.VISIBLE : View.GONE);
-    String turn = game.pos().red ? "红方" : "黑方";
+    String turn = I18n.tr(game.pos().red ? "红方" : "黑方");
     status.setText(
-        (parentGame == null ? "" : "推演 · ")
-            + turn
-            + (game.pos().checked() ? "应将" : "行棋")
-            + (thinking ? "  ·  计算中" : paused && !analysis ? "  ·  已暂停" : ""));
-    CharSequence s = message.isEmpty() ? modeText() + "  ·  第 " + game.pos().round + " 回合" : message;
+        (parentGame == null ? "" : I18n.tr("推演 · "))
+            + I18n.f(game.pos().checked() ? "%s应将" : "%s行棋", turn)
+            + (thinking ? I18n.tr("  ·  计算中") : paused && !analysis ? I18n.tr("  ·  已暂停") : ""));
+    CharSequence s =
+        message.isEmpty()
+            ? I18n.f("%s  ·  第 %d 回合", modeText(), game.pos().round)
+            : I18n.text(message);
     Engine.Info info = lines.get(1);
     if (thinking && info != null && info.depth > 0)
-      s = TextUtils.concat("深度 " + info.depth + "   ", liveScore(info));
+      s = TextUtils.concat(I18n.f("深度 %d   ", info.depth), liveScore(info));
     summary.setSingleLine(true);
     summary.setMaxWidth(ui.d(205));
     summary.setText(prefs.flag("status", true) ? s : "");
@@ -536,7 +539,7 @@ public final class MainActivity extends Activity {
     analysisControl.mark(analysis);
     previousControl.available(game.ply() > 0);
     nextControl.available(!game.node().getList().isEmpty());
-    playControl.setText(playing ? "暂停" : "播放");
+    playControl.setText(I18n.tr(playing ? "暂停" : "播放"));
     playControl.mark(playing);
   }
 
@@ -625,7 +628,7 @@ public final class MainActivity extends Activity {
       LinearLayout row = ui.bar(rows, 36);
       bookColumns(
           row,
-          game.pos().notation(b.getMove()),
+          I18n.notation(game.pos().notation(b.getMove())),
           String.format(Locale.ROOT, "%.1f%%", b.getWinRate()),
           String.valueOf(b.getScore()),
           false);
@@ -633,13 +636,8 @@ public final class MainActivity extends Activity {
       if (!compact) {
         TextView meta =
             ui.label(
-                b.getSource()
-                    + "     胜 "
-                    + b.getWinNum()
-                    + "  和 "
-                    + b.getDrawNum()
-                    + "  负 "
-                    + b.getLoseNum()
+                I18n.tr(b.getSource())
+                    + I18n.f("     胜 %d  和 %d  负 %d", b.getWinNum(), b.getDrawNum(), b.getLoseNum())
                     + (b.getNote() == null ? "" : "    " + b.getNote()),
                 12,
                 Ui.MUTED);
@@ -664,7 +662,7 @@ public final class MainActivity extends Activity {
     panel.addView(content);
     LinearLayout actions = ui.bar(content, 36);
     ui.rowButton(actions, "注解", false, menus::note);
-    ui.rowButton(actions, "变招 " + game.node().getList().size(), false, menus::branches);
+    ui.rowButton(actions, I18n.f("变招 %d", game.node().getList().size()), false, menus::branches);
     ui.rowButton(actions, scoring ? "停止打分" : "打分", false, this::scoreLine);
     ui.rowButton(actions, "局势图", false, () -> switchTab(3));
     String note = game.node().getRemark();
@@ -715,7 +713,8 @@ public final class MainActivity extends Activity {
                   continue;
                 }
                 ManualRecord m = line.get(ply);
-                CharSequence label = m.getCnMove() == null ? m.getMove() : m.getCnMove();
+                CharSequence label =
+                    m.getCnMove() == null ? m.getMove() : I18n.notation(m.getCnMove());
                 if (!compact && m.getScore() != null)
                   label = TextUtils.concat(label, "  ", scoreLabel(m.getScore()));
                 if (m.getRemark() != null && !m.getRemark().isEmpty()) label = TextUtils.concat(label, "  ✎");
@@ -759,10 +758,14 @@ public final class MainActivity extends Activity {
     if (redScore == null) return "—";
     boolean red = redPerspective();
     long relative = red ? redScore.longValue() : -redScore.longValue();
-    String side = red ? "红" : "黑";
-    String text = mate
-        ? side + (relative >= 0 ? "方杀" : "方被杀") + (30000 - Math.min(30000, Math.abs(relative))) + "步"
-        : side + "优" + relative;
+    String side = I18n.tr(red ? "红" : "黑");
+    String text =
+        mate
+            ? I18n.f(
+                relative >= 0 ? "%s方杀%d步" : "%s方被杀%d步",
+                side,
+                30000 - Math.min(30000, Math.abs(relative)))
+            : I18n.f("%s优%d", side, relative);
     SpannableString label = new SpannableString(text);
     label.setSpan(new ForegroundColorSpan(Ui.scoreColor(red)), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     int backdrop = Ui.scoreBackdrop(red);
@@ -919,7 +922,7 @@ public final class MainActivity extends Activity {
     boolean automated = (!paused && engineSide()) || once,
         search = automated || analysis || scoring;
     if (search && prefs.text("engineId", "builtin").isEmpty()) {
-      message = "等待添加引擎";
+      message = I18n.tr("等待添加引擎");
       updateStatus();
       drawPanel();
       return;
@@ -941,7 +944,7 @@ public final class MainActivity extends Activity {
                   if (tab == 2) drawPanel();
                   if (bookPlay && !result.rows.isEmpty() && game.pos().engineProblem() == null) {
                     thinking = true;
-                    message = "开局库";
+                    message = I18n.tr("开局库");
                     updateStatus();
                     delayedMove(token, result.rows.get(0).getMove(), true);
                   } else if (search) startSearch(token);
@@ -965,7 +968,7 @@ public final class MainActivity extends Activity {
     String problem = p.engineProblem();
     if (problem != null) {
       pausePlay();
-      message = problem;
+      message = I18n.errorText(problem);
       updateStatus();
       drawPanel();
       return;
@@ -991,7 +994,7 @@ public final class MainActivity extends Activity {
       if (rest.isEmpty()) {
         if (!analysis) {
           pausePlay();
-          message = "没有其他合法着法";
+          message = I18n.tr("没有其他合法着法");
           updateStatus();
           drawPanel();
           return;
@@ -1052,7 +1055,7 @@ public final class MainActivity extends Activity {
               else if (!p.hasMove()) terminal();
               else {
                 pausePlay();
-                message = "引擎结束搜索：" + m;
+                message = I18n.f("引擎结束搜索：%s", m);
                 updateStatus();
                 if (analysis) retryAnalysis(epoch, 1000);
               }
@@ -1068,7 +1071,7 @@ public final class MainActivity extends Activity {
             if (token != epoch) return;
             thinking = false;
             if (analysis && !once && !scoring) {
-              message = why;
+              message = I18n.errorText(why);
               updateStatus();
               drawPanel();
               retryAnalysis(token, analysisRetryMs);
@@ -1076,10 +1079,10 @@ public final class MainActivity extends Activity {
               return;
             }
             pausePlay();
-            message = why;
+            message = I18n.errorText(why);
             updateStatus();
             drawPanel();
-            notice(why);
+            notice(I18n.errorText(why));
             if (analysis) retryAnalysis(epoch, 1000);
           }
         });
@@ -1100,7 +1103,11 @@ public final class MainActivity extends Activity {
       return;
     }
     pausePlay();
-    message = (game.pos().red ? "黑" : "红") + "胜 · " + (game.pos().checked() ? "将死" : "困毙");
+    message =
+        I18n.f(
+            "%s胜 · %s",
+            I18n.tr(game.pos().red ? "黑" : "红"),
+            I18n.tr(game.pos().checked() ? "将死" : "困毙"));
     playSound("win");
     updateStatus();
     drawPanel();
@@ -1166,7 +1173,7 @@ public final class MainActivity extends Activity {
           }
 
           public void error(String s) {
-            notice(s);
+            notice(I18n.errorText(s));
             if (analysis) refreshSearch();
           }
         });
@@ -1357,7 +1364,7 @@ public final class MainActivity extends Activity {
     String issue = position.engineProblem();
     if (issue != null) {
       resetEditGesture();
-      notice(issue);
+      notice(I18n.errorText(issue));
       return;
     }
     Game next = new Game(position.fen());
@@ -1383,7 +1390,9 @@ public final class MainActivity extends Activity {
     LinearLayout side = ui.bar(editorArea, 35);
     TextView title =
         ui.label(
-            reviewSquares.isEmpty() ? "行棋方" : "橙框待核对 · " + reviewSquares.cardinality() + " 格",
+            reviewSquares.isEmpty()
+                ? "行棋方"
+                : I18n.f("橙框待核对 · %d 格", reviewSquares.cardinality()),
             13,
             Ui.MUTED);
     side.addView(title, new LinearLayout.LayoutParams(0, -1, 1));
@@ -1417,9 +1426,8 @@ public final class MainActivity extends Activity {
         piece.setPadding(ui.d(2), ui.d(1), ui.d(2), ui.d(1));
         piece.setBackground(ui.shape(palettePiece == man ? Ui.ACTIVE : Color.TRANSPARENT, 7));
         piece.setSelected(palettePiece == man);
-        String label = (red ? "红" : "黑") + com.sojourners.chess.util.XiangqiUtils.map.get(man);
-        piece.setContentDescription("摆放" + label);
-        piece.setTooltipText(label);
+        piece.setContentDescription(I18n.f("摆放%s", I18n.pieceName(man)));
+        piece.setTooltipText(I18n.pieceName(man));
         piece.setOnClickListener(
             v -> {
               palettePiece = palettePiece == man ? 0 : man;
@@ -1591,7 +1599,7 @@ public final class MainActivity extends Activity {
 
   void copyText(String label, String text) {
     clip().setPrimaryClip(ClipData.newPlainText(label, text));
-    notice("已复制" + label);
+    notice(I18n.f("已复制%s", I18n.tr(label)));
   }
 
   <T> void job(String title, Callable<T> task, Consumer<T> ok) {
@@ -1602,7 +1610,7 @@ public final class MainActivity extends Activity {
     ProgressDialog dialog =
         progressMessage == null
             ? null
-            : ProgressDialog.show(this, null, progressMessage, true, false);
+            : ProgressDialog.show(this, null, I18n.tr(progressMessage), true, false);
     executor.execute(
         () -> {
           try {
@@ -1630,11 +1638,13 @@ public final class MainActivity extends Activity {
   }
 
   void error(Throwable e) {
-    ui.message("操作未完成", e.getMessage() == null ? e.toString() : e.getMessage());
+    ui.message(
+        "操作未完成",
+        I18n.errorText(e.getMessage() == null ? e.toString() : e.getMessage()));
   }
 
   void notice(String s) {
-    if (!closed) Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+    if (!closed) Toast.makeText(this, I18n.tr(s), Toast.LENGTH_SHORT).show();
   }
 
   protected void onActivityResult(int code, int result, Intent intent) {

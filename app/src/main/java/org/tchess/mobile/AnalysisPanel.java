@@ -36,15 +36,17 @@ final class AnalysisPanel extends ScrollView {
     empty.setOnClickListener(setup ? view -> a.menus.weightsHelp() : null);
     empty.setClickable(setup);
     empty.setTextColor(setup ? Ui.GREEN : Ui.MUTED);
-    String last = a.game.node().getCnMove();
+    String last = I18n.notation(a.game.node().getCnMove());
     empty.setText(
         setup
-            ? "点此导入皮卡鱼棋力权重"
+            ? I18n.tr("点此导入皮卡鱼棋力权重")
             : !message.isEmpty()
-                ? message
+                ? I18n.text(message)
                 : a.analysis
-                    ? "正在计算推荐着法…"
-                    : a.game.ply() > 0 && last != null ? "上一着  " + last : "初始局面");
+                    ? I18n.tr("正在计算推荐着法…")
+                    : a.game.ply() > 0 && last != null
+                        ? I18n.f("上一着  %s", last)
+                        : I18n.tr("初始局面"));
     HashSet<Integer> kept = new HashSet<>();
     for (Engine.Info info : infos.values()) {
       if (compact && !kept.isEmpty()) break;
@@ -69,9 +71,11 @@ final class AnalysisPanel extends ScrollView {
   }
 
   private CharSequence metrics(Engine.Info info, boolean multiple) {
-    String prefix = multiple ? "线路" + info.line + "  " : "";
-    return TextUtils.concat(prefix + "深度:" + info.depth + " 分数:", a.liveScore(info),
-        String.format(Locale.ROOT, " NPS:%s 时间:%.2f秒", rate(info.nps), info.time / 1000d));
+    String prefix = multiple ? I18n.f("线路%d  ", info.line) : "";
+    return TextUtils.concat(
+        prefix + I18n.f("深度:%d 分数:", info.depth),
+        a.liveScore(info),
+        I18n.f(" NPS:%s 时间:%.2f秒", rate(info.nps), info.time / 1000d));
   }
 
   private final class Line {
@@ -90,7 +94,7 @@ final class AnalysisPanel extends ScrollView {
 
     void bind(Engine.Info info, boolean compact, boolean multiple) {
       title.setText(metrics(info, multiple));
-      title.setContentDescription("分析线路 " + info.line + "，" + title.getText());
+      title.setContentDescription(I18n.f("分析线路 %d，%s", info.line, title.getText()));
       String position = a.game.pos().fen();
       if (info.pv.equals(previous) && position.equals(fen) && wasCompact == compact) return;
       previous = info.pv;
@@ -140,9 +144,10 @@ final class AnalysisPanel extends ScrollView {
           cell.setTextColor(red ? (dark ? 0xffffa79a : 0xffbd3029) : Ui.INK);
           cell.setTag(red);
         }
-        String move = moves.get(i);
+        String move = I18n.notation(moves.get(i));
         cell.setText(move);
-        cell.setContentDescription((red ? "红方" : "黑方") + "第" + (i / 2 + 1) + "着 " + move);
+        cell.setContentDescription(
+            I18n.f("%s第%d着 %s", I18n.tr(red ? "红方" : "黑方"), i / 2 + 1, move));
       }
     }
   }

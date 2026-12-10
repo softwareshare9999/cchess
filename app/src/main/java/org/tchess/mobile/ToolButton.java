@@ -60,9 +60,9 @@ final class ToolButton extends TextView {
   ToolButton(Context context, Icon icon, String label, String description, Runnable action) {
     super(context);
     this.icon = icon;
-    this.description = description;
+    this.description = I18n.tr(description);
     density = getResources().getDisplayMetrics().density;
-    setText(label);
+    setText(I18n.tr(label));
     setTextSize(10);
     setGravity(Gravity.CENTER);
     setSingleLine();

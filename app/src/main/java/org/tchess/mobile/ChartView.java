@@ -21,7 +21,10 @@ final class ChartView extends View {
     this.redPerspective = redPerspective;
     this.jump = jump;
     setBackgroundColor(Ui.scoreBackdrop(redPerspective));
-    setContentDescription((redPerspective ? "红方" : "黑方") + "局势图，向上表示我方占优，点按可跳转到棋步");
+    setContentDescription(
+        I18n.f(
+            "%s局势图，向上表示我方占优，点按可跳转到棋步",
+            I18n.tr(redPerspective ? "红方" : "黑方")));
     setClickable(true);
   }
 
@@ -37,8 +40,8 @@ final class ChartView extends View {
     p.setTextSize(Math.max(17, h / 12));
     int scoreColor = Ui.scoreColor(redPerspective);
     p.setColor(scoreColor);
-    c.drawText(redPerspective ? "红优" : "黑优", 8, p.getTextSize() + 2, p);
-    c.drawText(redPerspective ? "红劣" : "黑劣", 8, h - 4, p);
+    c.drawText(I18n.tr(redPerspective ? "红优" : "黑优"), 8, p.getTextSize() + 2, p);
+    c.drawText(I18n.tr(redPerspective ? "红劣" : "黑劣"), 8, h - 4, p);
     p.setColor(0x60677d70);
     c.drawLine(px(ply), 0, px(ply), h, p);
     p.setColor(scoreColor);
