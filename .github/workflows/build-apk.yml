@@ -29,6 +29,9 @@ jobs:
           "$SDKMANAGER" --install "platforms;android-37.0" "build-tools;37.0.0" || true
           "$SDKMANAGER" --list_installed | grep -E "platforms;|build-tools;" || true
 
+      - name: Install voice model
+        run: python3 tools/install_voice_model.py
+
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --console=plain --no-daemon
 
