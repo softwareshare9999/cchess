@@ -3,6 +3,7 @@ name: Build APK
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -10,6 +11,8 @@ permissions:
 
 jobs:
   build:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Check out
@@ -42,3 +45,20 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          asset="cchess-${version}-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$asset"
+          notes="APK built by the Build APK GitHub Actions workflow from commit ${GITHUB_SHA}.
+
+          Package: org.cchess.mobile
+          Signed with the Android debug key for testing; not for Play Store publication.
+          Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          gh release create "$GITHUB_REF_NAME" "$asset" \
+            --title "cchess ${version} (Vietnamese UI)" \
+            --notes "$notes"

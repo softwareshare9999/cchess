@@ -73,7 +73,7 @@ python tools/install_rakuxq_photo_models.py
 .\gradlew.bat :app:assembleRelease :app:lintRelease
 ```
 
-Linux 或 macOS 可使用 `./gradlew`。调试包在 `app/build/outputs/apk/debug/`。发布任务生成未签名的 APK，可以用自己的 Android 发布密钥和 `apksigner` 签名。GitHub Releases 提供已签名的安装包。
+Linux 或 macOS 可使用 `./gradlew`。调试包在 `app/build/outputs/apk/debug/`。发布任务生成未签名的 APK，可以用自己的 Android 发布密钥和 `apksigner` 签名。推送 `v*` 版本标签时，GitHub Actions 会自动创建 Release 并附上调试签名 APK；该包仅供测试，不适用于 Play Store 发布。
 
 GitHub 源码仓库不包含皮卡鱼棋力权重。上面的命令默认生成不含权重的 APK。要构建带权重的发布包，请先在仓库外解压官方 2026-09-06 发布包，再用 `gradle -PpikafishWeights="/绝对路径/pikafish.nnue" :app:assembleRelease :app:lintRelease`，将示例路径替换为文件的实际绝对路径。Gradle 会校验 SHA-256，校验失败时停止构建。分发前请确认已取得相应许可。
 
@@ -97,7 +97,7 @@ GitHub 源码仓库不包含皮卡鱼棋力权重。上面的命令默认生成�
 
 ### 版本交付
 
-每个 cchess 安卓版本通过验证后，用项目发布密钥签名，交付同一份 `cchess-Android-<版本>.apk`。在本地项目的 `chatgpt_temporaryfolder/cchess-<版本>/` 中保留安装包，交付时提供本地文件链接。同时在 GitHub Releases 发布对应的 `v<版本>`，验证公开下载的 APK 与本地 APK 的 SHA-256 一致，并更新仓库首页的下载链接。
+每个 cchess 安卓版本通过验证后，用项目发布密钥签名，交付同一份 `cchess-Android-<版本>.apk`。在本地项目的 `chatgpt_temporaryfolder/cchess-<版本>/` 中保留安装包，交付时提供本地文件链接。推送对应的 `v<版本>` 标签时，GitHub Actions 会先创建 Release 并附上调试签名 APK；正式分发前，请在该 Release 中替换为项目发布密钥签名的正式 APK，并校验公开下载文件与本地 APK 的 SHA-256 一致，最后更新仓库首页的下载链接。
 
 ## 测试
 
