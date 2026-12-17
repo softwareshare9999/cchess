@@ -35,8 +35,19 @@ jobs:
       - name: Install voice model
         run: python3 tools/install_voice_model.py
 
+      - name: Install Pikafish weights
+        id: pikafish
+        run: |
+          archive="$RUNNER_TEMP/Pikafish.2026-09-06.7z"
+          curl -fL -o "$archive" \
+            "https://github.com/official-pikafish/Pikafish/releases/download/Pikafish-2026-09-06/Pikafish.2026-09-06.7z"
+          echo "41952bbfe2520faceb5902c69e6ab4845cc999841d2b49a95cc1be7867a25e5b  $archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/pikafish"
+          7z x -y -o"$RUNNER_TEMP/pikafish" "$archive" pikafish.nnue > /dev/null
+          echo "path=$RUNNER_TEMP/pikafish/pikafish.nnue" >> "$GITHUB_OUTPUT"
+
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --console=plain --no-daemon
+        run: ./gradlew :app:assembleDebug -PpikafishWeights="${{ steps.pikafish.outputs.path }}" --console=plain --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -57,8 +68,16 @@ jobs:
           notes="APK built by the Build APK GitHub Actions workflow from commit ${GITHUB_SHA}.
 
           Package: org.cchess.mobile
+          Bundled Pikafish 2026-09-06 weights verified by SHA-256; subject to Pikafish's own license.
           Signed with the Android debug key for testing; not for Play Store publication.
           Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          gh release create "$GITHUB_REF_NAME" "$asset" \
-            --title "cchess ${version} (Vietnamese UI)" \
-            --notes "$notes"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$asset" --clobber
+            gh release edit "$GITHUB_REF_NAME" \
+              --title "cchess ${version} (Vietnamese UI)" \
+              --notes "$notes"
+          else
+            gh release create "$GITHUB_REF_NAME" "$asset" \
+              --title "cchess ${version} (Vietnamese UI)" \
+              --notes "$notes"
+          fi

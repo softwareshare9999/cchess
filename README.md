@@ -75,7 +75,7 @@ python tools/install_rakuxq_photo_models.py
 
 Linux 或 macOS 可使用 `./gradlew`。调试包在 `app/build/outputs/apk/debug/`。发布任务生成未签名的 APK，可以用自己的 Android 发布密钥和 `apksigner` 签名。推送 `v*` 版本标签时，GitHub Actions 会自动创建 Release 并附上调试签名 APK；该包仅供测试，不适用于 Play Store 发布。
 
-GitHub 源码仓库不包含皮卡鱼棋力权重。上面的命令默认生成不含权重的 APK。要构建带权重的发布包，请先在仓库外解压官方 2026-09-06 发布包，再用 `gradle -PpikafishWeights="/绝对路径/pikafish.nnue" :app:assembleRelease :app:lintRelease`，将示例路径替换为文件的实际绝对路径。Gradle 会校验 SHA-256，校验失败时停止构建。分发前请确认已取得相应许可。
+GitHub 源码仓库不包含皮卡鱼棋力权重。上面的命令默认生成不含权重的 APK。要构建带权重的发布包，请先在仓库外解压官方 2026-09-06 发布包，再用 `gradle -PpikafishWeights="/绝对路径/pikafish.nnue" :app:assembleRelease :app:lintRelease`，将示例路径替换为文件的实际绝对路径。Gradle 会校验 SHA-256，校验失败时停止构建。GitHub Actions 工作流会在构建前从官方发布页下载并校验该权重，再打包进 APK。分发前请确认已取得相应许可。
 
 构建调试包或发布包前，运行一次 `python tools/install_voice_model.py` 获取 Vosk 中文识别模型。已有文件时可传入 `--from-file Vosk压缩包路径`。脚本与 Gradle 均校验 SHA-256。首次使用语音输入时，模型会解压到应用私有目录，需约 65 MiB 可用空间。「app内置语音」随源码提供，常规构建无需下载语音合成模型。可用 [generate_calls.py](tools/voice/generate_calls.py) 导出报招清单，用 [render_calls.py](tools/voice/render_calls.py) 在电脑上重新生成音频。
 
